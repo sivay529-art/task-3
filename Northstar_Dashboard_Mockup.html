@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Northstar — Growth & Retention Command Center</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+  :root{
+    --navy:#16213E;
+    --navy-deep:#0E1530;
+    --blue:#3A7BD5;
+    --teal:#1FA9A4;
+    --amber:#E2A33B;
+    --green:#2E9E6C;
+    --red:#D45B5B;
+    --bg:#F4F6FA;
+    --panel:#FFFFFF;
+    --line:#E4E8F0;
+    --ink:#1B2236;
+    --ink-soft:#5B6478;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    font-family:'Inter',sans-serif;
+    color:var(--ink);
+  }
+  .shell{
+    display:grid;
+    grid-template-columns:220px 1fr;
+    min-height:100vh;
+  }
+  /* SIDEBAR */
+  .sidebar{
+    background:var(--navy-deep);
+    color:#C9D1E8;
+    padding:24px 18px;
+    display:flex;
+    flex-direction:column;
+    gap:26px;
+  }
+  .brand{
+    font-family:'Sora',sans-serif;
+    font-weight:800;
+    font-size:18px;
+    color:#fff;
+    letter-spacing:0.5px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px rgba(31,169,164,0.18);}
+  .filter-group{display:flex;flex-direction:column;gap:8px;}
+  .filter-label{font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#7E89AC;font-weight:600;}
+  select, input[type=text]{
+    background:#1E2A4D;
+    border:1px solid #2C3A63;
+    color:#DCE3F5;
+    border-radius:7px;
+    padding:8px 10px;
+    font-size:13px;
+    font-family:'Inter',sans-serif;
+  }
+  .nav-list{display:flex;flex-direction:column;gap:2px;margin-top:6px;}
+  .nav-item{
+    font-size:13.5px;
+    padding:9px 10px;
+    border-radius:7px;
+    color:#A9B3D1;
+    cursor:default;
+    display:flex;
+    align-items:center;
+    gap:9px;
+  }
+  .nav-item.active{background:#1E2A4D;color:#fff;font-weight:600;}
+  .nav-item .ic{width:6px;height:6px;border-radius:50%;background:#475380;}
+  .nav-item.active .ic{background:var(--teal);}
+
+  /* MAIN */
+  .main{padding:26px 30px 50px;}
+  .topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    margin-bottom:22px;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  .topbar h1{
+    font-family:'Sora',sans-serif;
+    font-size:23px;
+    font-weight:700;
+    margin:0 0 4px;
+    color:var(--navy);
+  }
+  .topbar .sub{font-size:13px;color:var(--ink-soft);}
+  .as-of{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    background:#fff;
+    border:1px solid var(--line);
+    padding:6px 12px;
+    border-radius:20px;
+  }
+
+  /* KPI ROW */
+  .kpi-row{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:14px;
+    margin-bottom:22px;
+  }
+  .kpi-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:16px 16px 14px;
+    position:relative;
+    overflow:hidden;
+  }
+  .kpi-card::before{
+    content:"";
+    position:absolute; left:0; top:0; bottom:0; width:4px;
+    background:var(--accent,var(--blue));
+  }
+  .kpi-label{font-size:11.5px;color:var(--ink-soft);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;}
+  .kpi-value{font-family:'IBM Plex Mono',monospace;font-size:25px;font-weight:600;margin:6px 0 4px;color:var(--navy);}
+  .kpi-delta{font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px;}
+  .kpi-delta.up{color:var(--green);}
+  .kpi-delta.down{color:var(--red);}
+  .kpi-target{font-size:11px;color:var(--ink-soft);margin-top:4px;}
+
+  /* GRID */
+  .grid{
+    display:grid;
+    grid-template-columns:1.3fr 1fr;
+    gap:16px;
+    margin-bottom:16px;
+  }
+  .grid3{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+    margin-bottom:16px;
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:18px 18px 14px;
+  }
+  .panel h3{
+    font-family:'Sora',sans-serif;
+    font-size:14.5px;
+    margin:0 0 2px;
+    color:var(--navy);
+  }
+  .panel .pdesc{font-size:11.5px;color:var(--ink-soft);margin:0 0 14px;}
+  .chart-wrap{position:relative;height:230px;}
+  .chart-wrap.short{height:190px;}
+
+  /* COHORT HEATMAP */
+  .cohort-table{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:11.5px;}
+  .cohort-table th{
+    text-align:center;color:var(--ink-soft);font-weight:600;padding:5px 4px;font-size:10.5px;
+    text-transform:uppercase;letter-spacing:0.03em;
+  }
+  .cohort-table th:first-child, .cohort-table td:first-child{text-align:left;font-family:'Inter',sans-serif;font-weight:600;color:var(--navy);font-size:12px;}
+  .cohort-table td{text-align:center;padding:6px 4px;border-radius:5px;color:#fff;font-weight:600;}
+  .cohort-table tr td:first-child{color:var(--ink);background:none;font-weight:600;}
+  .legend{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:10.5px;color:var(--ink-soft);}
+  .legend .swatches{display:flex;}
+  .legend .sw{width:18px;height:8px;}
+
+  /* ACTION CENTER */
+  .alert{
+    display:flex; gap:10px; align-items:flex-start;
+    padding:10px 0; border-bottom:1px solid var(--line);
+  }
+  .alert:last-child{border-bottom:none;}
+  .sev{width:7px;height:7px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+  .sev.high{background:var(--red);}
+  .sev.med{background:var(--amber);}
+  .sev.low{background:var(--teal);}
+  .alert .at{font-size:12.5px;font-weight:600;color:var(--navy);}
+  .alert .ad{font-size:11.5px;color:var(--ink-soft);margin-top:1px;}
+  .alert .ao{font-size:10.5px;color:#8A93AC;margin-top:3px;font-family:'IBM Plex Mono',monospace;}
+
+  .footnote{font-size:10.5px;color:#9AA3BC;margin-top:18px;text-align:center;}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="sidebar">
+    <div class="brand"><span class="dot"></span>NORTHSTAR BI</div>
+
+    <div class="filter-group">
+      <div class="filter-label">Date Range</div>
+      <select><option>Trailing 12 Months</option><option>QTD</option><option>YTD</option></select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Segment</div>
+      <select><option>All Segments</option><option>SMB</option><option>Mid-Market</option><option>Enterprise</option></select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Channel</div>
+      <select><option>All Channels</option><option>Self-Serve</option><option>Sales-Assisted</option></select>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">Region</div>
+      <select><option>Global</option><option>NA</option><option>EMEA</option><option>APAC</option></select>
+    </div>
+
+    <div class="nav-list">
+      <div class="nav-item active"><span class="ic"></span>Executive Summary</div>
+      <div class="nav-item"><span class="ic"></span>KPI Overview</div>
+      <div class="nav-item"><span class="ic"></span>Cohort & Retention</div>
+      <div class="nav-item"><span class="ic"></span>Customer Insights</div>
+      <div class="nav-item"><span class="ic"></span>Revenue Insights</div>
+      <div class="nav-item"><span class="ic"></span>Funnel & Ops</div>
+      <div class="nav-item"><span class="ic"></span>Forecasting</div>
+      <div class="nav-item"><span class="ic"></span>Action Center</div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <div class="topbar">
+      <div>
+        <h1>Growth & Retention Command Center</h1>
+        <div class="sub">Northstar — illustrative B2B SaaS executive dashboard</div>
+      </div>
+      <div class="as-of">DATA AS OF · JUN 2026</div>
+    </div>
+
+    <!-- KPI ROW -->
+    <div class="kpi-row">
+      <div class="kpi-card" style="--accent:#3A7BD5">
+        <div class="kpi-label">Net Revenue Retention</div>
+        <div class="kpi-value">108%</div>
+        <div class="kpi-delta up">▲ 3.2 pts QoQ</div>
+        <div class="kpi-target">Target: 115%</div>
+      </div>
+      <div class="kpi-card" style="--accent:#2E9E6C">
+        <div class="kpi-label">MRR Growth (MoM)</div>
+        <div class="kpi-value">4.2%</div>
+        <div class="kpi-delta up">▲ 0.4 pts</div>
+        <div class="kpi-target">Target: 4.0%</div>
+      </div>
+      <div class="kpi-card" style="--accent:#E2A33B">
+        <div class="kpi-label">CAC Payback</div>
+        <div class="kpi-value">13.1 mo</div>
+        <div class="kpi-delta down">▼ 0.6 mo worse</div>
+        <div class="kpi-target">Target: ≤ 12 mo</div>
+      </div>
+      <div class="kpi-card" style="--accent:#1FA9A4">
+        <div class="kpi-label">Trial → Paid Conv.</div>
+        <div class="kpi-value">14.0%</div>
+        <div class="kpi-delta up">▲ 1.1 pts</div>
+        <div class="kpi-target">Target: 18%</div>
+      </div>
+      <div class="kpi-card" style="--accent:#D45B5B">
+        <div class="kpi-label">Logo Churn (mo)</div>
+        <div class="kpi-value">1.8%</div>
+        <div class="kpi-delta down">▼ flat vs. last mo</div>
+        <div class="kpi-target">Target: ≤ 1.5%</div>
+      </div>
+    </div>
+
+    <!-- ROW: MRR trend + Revenue waterfall -->
+    <div class="grid">
+      <div class="panel">
+        <h3>MRR Trajectory & Forecast</h3>
+        <p class="pdesc">Trailing 18 months with 2-quarter forward projection (shaded band = confidence range)</p>
+        <div class="chart-wrap"><canvas id="mrrChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>MRR Movement — This Quarter</h3>
+        <p class="pdesc">New, expansion, contraction & churned MRR</p>
+        <div class="chart-wrap"><canvas id="waterfallChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ROW: Cohort heatmap + segment churn -->
+    <div class="grid">
+      <div class="panel">
+        <h3>Cohort Retention Heatmap</h3>
+        <p class="pdesc">% of starting cohort still active, by months since signup</p>
+        <table class="cohort-table" id="cohortTable"></table>
+        <div class="legend">Lower retention<div class="swatches" id="legendSwatches"></div>High retention</div>
+      </div>
+      <div class="panel">
+        <h3>Churn Rate by Segment</h3>
+        <p class="pdesc">Monthly logo churn — SMB carries the gap</p>
+        <div class="chart-wrap"><canvas id="segmentChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ROW: Funnel + Action Center -->
+    <div class="grid3">
+      <div class="panel">
+        <h3>Acquisition Funnel</h3>
+        <p class="pdesc">Visitors → trial → activation → paid, last 90 days</p>
+        <div class="chart-wrap short"><canvas id="funnelChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Action Center</h3>
+        <p class="pdesc">Threshold-triggered alerts requiring owner action</p>
+        <div class="alert">
+          <div class="sev high"></div>
+          <div>
+            <div class="at">SMB monthly churn at 3.1% — above 2.5% threshold</div>
+            <div class="ad">Driven by low collaboration depth in first 30 days</div>
+            <div class="ao">OWNER: Head of CS · OPENED 2 DAYS AGO</div>
+          </div>
+        </div>
+        <div class="alert">
+          <div class="sev med"></div>
+          <div>
+            <div class="at">CAC payback crossed 13 months</div>
+            <div class="ad">Review SMB channel spend allocation</div>
+            <div class="ao">OWNER: CMO · OPENED 5 DAYS AGO</div>
+          </div>
+        </div>
+        <div class="alert">
+          <div class="sev med"></div>
+          <div>
+            <div class="at">Single account now 6% of total ARR</div>
+            <div class="ad">Concentration risk ahead of Q3 renewal</div>
+            <div class="ao">OWNER: CRO · OPENED 1 WEEK AGO</div>
+          </div>
+        </div>
+        <div class="alert">
+          <div class="sev low"></div>
+          <div>
+            <div class="at">Apr 2025 cohort retention outlier confirmed</div>
+            <div class="ad">Linked to packaging change that month</div>
+            <div class="ao">OWNER: VP Product · OPENED 1 WEEK AGO</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footnote">All figures illustrative — Northstar is a hypothetical case study built to demonstrate dashboard architecture & analytical methodology.</div>
+  </div>
+</div>
+
+<script>
+const inkSoft = '#5B6478';
+const gridColor = '#EDEFF5';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = inkSoft;
+Chart.defaults.font.size = 11;
+
+// ---- MRR trend + forecast ----
+const months = ['Jan25','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan26','Feb','Mar','Apr','May','Jun','Jul*','Aug*','Sep*'];
+const mrrActual = [1.82,1.88,1.95,2.01,2.07,2.12,2.16,2.19,2.27,2.38,2.49,2.58,2.69,2.78,2.86,2.95,3.05,3.15,null,null,null];
+const mrrForecast = [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,3.15,3.27,3.40,3.53];
+const mrrBandHigh = [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,3.15,3.34,3.50,3.66];
+const mrrBandLow  = [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,3.15,3.20,3.30,3.40];
+
+new Chart(document.getElementById('mrrChart'), {
+  type: 'line',
+  data: {
+    labels: months,
+    datasets: [
+      { label:'Forecast band (high)', data: mrrBandHigh, borderColor:'transparent', backgroundColor:'rgba(58,123,213,0.10)', fill:'+1', pointRadius:0, tension:0.3 },
+      { label:'Forecast band (low)', data: mrrBandLow, borderColor:'transparent', backgroundColor:'rgba(58,123,213,0.10)', fill:false, pointRadius:0, tension:0.3 },
+      { label:'MRR ($M) Actual', data: mrrActual, borderColor:'#16213E', backgroundColor:'#16213E', pointRadius:0, borderWidth:2.5, tension:0.3 },
+      { label:'MRR ($M) Forecast', data: mrrForecast, borderColor:'#3A7BD5', borderDash:[5,4], backgroundColor:'#3A7BD5', pointRadius:0, borderWidth:2.5, tension:0.3 },
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:true, position:'top', align:'end', labels:{ boxWidth:10, boxHeight:10, filter: (item)=> !item.text.includes('band') } } },
+    scales:{
+      y:{ grid:{ color: gridColor }, ticks:{ callback:v=>'$'+v+'M' } },
+      x:{ grid:{ display:false }, ticks:{ maxRotation:0, autoSkip:true, maxTicksLimit:11 } }
+    }
+  }
+});
+
+// ---- Revenue waterfall (rendered as bar) ----
+new Chart(document.getElementById('waterfallChart'), {
+  type:'bar',
+  data:{
+    labels:['Starting MRR','New','Expansion','Contraction','Churned','Ending MRR'],
+    datasets:[{
+      data:[3.05, 0.18, 0.16, -0.04, -0.05, 3.30],
+      backgroundColor:['#16213E','#2E9E6C','#3A7BD5','#E2A33B','#D45B5B','#16213E'],
+      borderRadius:4
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{
+      y:{ grid:{ color:gridColor }, ticks:{ callback:v=>'$'+v.toFixed(2)+'M' } },
+      x:{ grid:{ display:false } }
+    }
+  }
+});
+
+// ---- Cohort heatmap (manual table for true heatmap control) ----
+const cohortData = [
+  { name:'Jan 2025', vals:[100,91,85,80,null,71,null,65,60] },
+  { name:'Mar 2025', vals:[100,92,87,82,null,74,null,68,null] },
+  { name:'Jun 2025', vals:[100,93,89,85,null,78,null,null,null] },
+  { name:'Sep 2025', vals:[100,94,90,87,null,null,null,null,null] },
+  { name:'Dec 2025', vals:[100,95,92,null,null,null,null,null,null] },
+  { name:'Mar 2026', vals:[100,96,null,null,null,null,null,null,null] },
+];
+const cohortCols = ['M0','M1','M2','M3','M4','M6','M8','M9','M12'];
+
+function colorFor(v){
+  if(v===null) return null;
+  // interpolate red(low) -> amber -> teal(high) over 55-100
+  const t = Math.max(0, Math.min(1, (v-55)/45));
+  const c1=[212,91,91], c2=[226,163,59], c3=[31,169,164];
+  let r,g,b;
+  if(t<0.5){ const u=t/0.5; r=c1[0]+(c2[0]-c1[0])*u; g=c1[1]+(c2[1]-c1[1])*u; b=c1[2]+(c2[2]-c1[2])*u; }
+  else{ const u=(t-0.5)/0.5; r=c2[0]+(c3[0]-c2[0])*u; g=c2[1]+(c3[1]-c2[1])*u; b=c2[2]+(c3[2]-c2[2])*u; }
+  return `rgb(${r.toFixed(0)},${g.toFixed(0)},${b.toFixed(0)})`;
+}
+
+let html = '<tr><th></th>' + cohortCols.map(c=>`<th>${c}</th>`).join('') + '</tr>';
+cohortData.forEach(row=>{
+  html += `<tr><td>${row.name}</td>` + row.vals.map(v=>{
+    if(v===null) return '<td style="background:#F4F6FA;color:#C7CCDA;">—</td>';
+    return `<td style="background:${colorFor(v)}">${v}%</td>`;
+  }).join('') + '</tr>';
+});
+document.getElementById('cohortTable').innerHTML = html;
+
+let swHtml='';
+for(let v=55; v<=100; v+=5){ swHtml += `<div class="sw" style="background:${colorFor(v)}"></div>`; }
+document.getElementById('legendSwatches').innerHTML = swHtml;
+
+// ---- Segment churn ----
+new Chart(document.getElementById('segmentChart'), {
+  type:'bar',
+  data:{
+    labels:['SMB','Mid-Market','Enterprise'],
+    datasets:[{
+      data:[3.1, 1.2, 0.6],
+      backgroundColor:['#D45B5B','#E2A33B','#2E9E6C'],
+      borderRadius:5,
+      barThickness:46
+    }]
+  },
+  options:{
+    indexAxis:'y',
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{
+      x:{ grid:{ color:gridColor }, ticks:{ callback:v=>v+'%' }, suggestedMax:3.5 },
+      y:{ grid:{ display:false } }
+    }
+  }
+});
+
+// ---- Funnel ----
+new Chart(document.getElementById('funnelChart'), {
+  type:'bar',
+  data:{
+    labels:['Visitors','Trial Started','Activated','Converted to Paid'],
+    datasets:[{
+      data:[100, 38, 19, 5.3],
+      backgroundColor:['#16213E','#3A7BD5','#1FA9A4','#2E9E6C'],
+      borderRadius:5,
+      barThickness:28
+    }]
+  },
+  options:{
+    indexAxis:'y',
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false },
+      tooltip:{ callbacks:{ label:(ctx)=> ctx.raw + '% of visitors' } } },
+    scales:{
+      x:{ grid:{ color:gridColor }, ticks:{ callback:v=>v+'%' } },
+      y:{ grid:{ display:false } }
+    }
+  }
+});
+</script>
+</body>
+</html>
